@@ -1,0 +1,22 @@
+# The public gallery (https://visualcihq.github.io/umami/) shows the approved
+# screenshots of these screens; review covers every screenshot.
+gallery:
+  groups:
+    - name: Dashboard
+      include:
+        - "websites/**"
+        - "saas/overview/**"
+        - "saas/events/**"
+        - "saas/sessions/**"
+        - "saas/compare/**"
+        - "saas/breakdown/**"
+    - name: Reports
+      include:
+        - "saas/revenue/**"
+        - "saas/utm/**"
+        - "saas/journeys/**"
+        - "saas/retention/**"
+    - name: Settings
+      include:
+        - "settings/**"
+        - "login/**"
