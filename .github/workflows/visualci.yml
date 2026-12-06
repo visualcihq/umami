@@ -1,0 +1,68 @@
+# Takes screenshots of the main screens (tests/e2e/visualci) and sends them to
+# VisualCI, which compares each with the approved one and shows what changed
+# for review.
+name: VisualCI
+
+on:
+  push:
+    branches: [visualci]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql://umami:umami@localhost:5432/umami
+  APP_SECRET: visualci-screenshots-secret
+  SKIP_BUILD_GEO: 1
+  DISABLE_TELEMETRY: 1
+  DISABLE_UPDATES: 1
+  # Every run shows the same data at the same time.
+  VISUALCI_NOW: 2030-01-15T16:00:00Z
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      db:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: umami
+          POSTGRES_USER: umami
+          POSTGRES_PASSWORD: umami
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U umami -d umami" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install
+      - run: pnpm build
+      - name: Sample data (30 days up to VISUALCI_NOW, seeded)
+        run: VISUALCI_SEED=1 pnpm exec tsx --import ./visualci/clock.mjs scripts/seed-data.ts --days 30
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start Umami
+        run: |
+          NODE_OPTIONS="--import $PWD/visualci/clock.mjs" pnpm start > server.log 2>&1 &
+          npx --yes wait-on -t 120000 http://localhost:3000/api/heartbeat
+      - name: Take the screenshots
+        env:
+          VISUALCI_OUT: ${{ github.workspace }}/visualci-out
+          PLAYWRIGHT_SKIP_WEB_SERVER: 1
+        run: pnpm exec playwright test --project=chromium tests/e2e/visualci
+      - if: failure()
+        run: tail -100 server.log
+      - uses: DocSpring/visualci/clients/github-action@v0.2.32
+        if: ${{ !cancelled() }}
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-out

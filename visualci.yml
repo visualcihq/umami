@@ -1,0 +1,3 @@
+# VisualCI settings for the screenshots in tests/e2e/visualci.
+threshold: 0.1
+ignore_anti_aliasing: true
