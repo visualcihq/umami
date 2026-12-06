@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Umami screenshots</title>
+  <meta name="description" content="Umami's main screens, light and dark, desktop and phone, taken from the latest commit by VisualCI.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/visualci-gallery@0.7.1/dist/gallery.css">
+  <style>
+    :root { color-scheme: light dark; --vg-accent: #2680eb; }
+    body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+    header { background: #111; color: #fff; padding: 20px 24px; }
+    header h1 { margin: 0; font-size: 24px; font-weight: 600; }
+    header p { margin: 6px 0 0; opacity: .9; font-size: 14px; }
+    main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 48px; }
+    footer { text-align: center; font-size: 13px; opacity: .75; padding: 24px; }
+    a { color: #2680eb; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Umami</h1>
+    <p>Screenshots of Umami's main screens with its sample data, taken in CI from the latest commit and updated automatically.</p>
+  </header>
+  <main><div id="screenshots"></div></main>
+  <footer>A demo by <a href="https://visualci.com/">VisualCI</a>, from a fork of <a href="https://github.com/umami-software/umami">umami-software/umami</a>, with the data from Umami's own sample data generator.</footer>
+  <script src="https://cdn.jsdelivr.net/npm/visualci-gallery@0.7.1/dist/gallery.iife.js"></script>
+  <script>
+    VisualCIGallery.mount(document.getElementById("screenshots"), {
+      title: null,
+      credit: false,
+      manifest: "https://app.visualci.com/g/visualcihq/umami.json",
+      groupOrder: ["Dashboard", "Reports", "Settings"],
+      screens: {
+        "websites": { title: "Websites" },
+        "saas/overview": { title: "Overview" },
+        "saas/events": { title: "Events" },
+        "saas/sessions": { title: "Sessions" },
+        "saas/compare": { title: "Compare" },
+        "saas/breakdown": { title: "Breakdown" },
+        "saas/revenue": { title: "Revenue" },
+        "saas/utm": { title: "UTM" },
+        "saas/journeys": { title: "Journeys" },
+        "settings/preferences": { title: "Preferences" },
+        "settings/websites": { title: "Website settings" },
+        "login": { title: "Log in" }
+      },
+      order: ["websites", "saas/overview", "saas/events", "saas/sessions", "saas/compare", "saas/breakdown", "saas/revenue", "saas/utm", "saas/journeys", "settings/preferences", "settings/websites", "login"]
+    });
+  </script>
+</body>
+</html>
