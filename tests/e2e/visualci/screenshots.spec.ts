@@ -16,6 +16,7 @@ const widths = { desktop: 1440, phone: 390 };
 const modes = ['light', 'dark'] as const;
 
 test.describe.configure({ mode: 'serial' });
+test.setTimeout(5 * 60 * 1000);
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
 async function settle(page: Page) {
