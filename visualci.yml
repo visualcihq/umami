@@ -15,7 +15,6 @@ gallery:
         - "saas/revenue/**"
         - "saas/utm/**"
         - "saas/journeys/**"
-        - "saas/retention/**"
     - name: Settings
       include:
         - "settings/**"
