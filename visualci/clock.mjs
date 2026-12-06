@@ -12,16 +12,17 @@ if (!Number.isNaN(start)) {
   const startedAt = RealDate.now();
   const now = () => start + (RealDate.now() - startedAt);
 
-  class VisualCIDate extends RealDate {
-    constructor(...args) {
-      if (args.length === 0) super(now());
-      else super(...args);
-    }
-
-    static now() {
-      return now();
-    }
+  // A function rather than a subclass, so the statics (Date.UTC, Date.parse)
+  // and instanceof keep working for every caller.
+  function VisualCIDate(...args) {
+    if (!new.target) return new RealDate(now()).toString();
+    return args.length === 0 ? new RealDate(now()) : new RealDate(...args);
   }
+  Object.setPrototypeOf(VisualCIDate, RealDate);
+  VisualCIDate.prototype = RealDate.prototype;
+  VisualCIDate.now = now;
+  VisualCIDate.UTC = RealDate.UTC;
+  VisualCIDate.parse = RealDate.parse;
 
   globalThis.Date = VisualCIDate;
 }

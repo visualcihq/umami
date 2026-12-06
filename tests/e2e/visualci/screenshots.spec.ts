@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { loginPage } from '../helpers';
+import { type Auth, loginPage } from '../helpers';
 
 const OUT = process.env.VISUALCI_OUT ?? 'visualci-out';
 const NOW = Date.parse(process.env.VISUALCI_NOW ?? '2030-01-15T16:00:00Z');
@@ -63,12 +63,11 @@ async function prepare(page: Page, mode: string, locale: string) {
   await page.emulateMedia({ colorScheme: mode as 'light' | 'dark', reducedMotion: 'reduce' });
 }
 
-async function websiteIds(page: Page) {
-  const auth = await page.evaluate(() => JSON.parse(localStorage.getItem('umami.auth') ?? '""'));
+async function websiteIds(page: Page, auth: Auth) {
   const response = await page.request.get('/api/websites?pageSize=100', {
-    headers: { Authorization: `Bearer ${auth}` },
+    headers: { Authorization: auth.authorization },
   });
-  expect(response.ok()).toBe(true);
+  expect(response.status(), await response.text()).toBe(200);
   const { data } = await response.json();
   const id = (name: string) => data.find((w: { name: string }) => w.name === name)?.id;
   return { saas: id('Demo SaaS'), blog: id('Demo Blog') };
@@ -85,12 +84,12 @@ for (const [device, width] of Object.entries(widths)) {
       await settle(page);
       await shoot(page, 'login', width, mode);
 
-      await loginPage(page, request);
+      const auth = await loginPage(page, request);
       await page.goto('/websites');
       await settle(page);
       await shoot(page, 'websites', width, mode);
 
-      const { saas, blog } = await websiteIds(page);
+      const { saas, blog } = await websiteIds(page, auth);
       expect(saas, 'run scripts/seed-data.ts first').toBeTruthy();
 
       const screens: [string, string][] = [
@@ -118,10 +117,8 @@ for (const locale of ['ja-JP', 'zh-CN', 'de-DE']) {
   test(`overview ${locale}`, async ({ page, request }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepare(page, 'light', locale);
-    await loginPage(page, request);
-    await page.goto('/websites');
-    await settle(page);
-    const { saas } = await websiteIds(page);
+    const auth = await loginPage(page, request);
+    const { saas } = await websiteIds(page, auth);
     await page.goto(`/websites/${saas}`);
     await settle(page);
     await shoot(page, `saas/overview-${locale}`, 1440, 'light');
