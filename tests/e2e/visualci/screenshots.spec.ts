@@ -3,14 +3,16 @@
 //
 // The data comes from the sample data generator (scripts/seed-data.ts), run
 // with visualci/clock.mjs so it is the same on every run, and the browser
-// clock starts at the same time (VISUALCI_NOW).
+// clock is fixed too (VISUALCI_BROWSER_NOW).
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { type Auth, loginPage } from '../helpers';
 
 const OUT = process.env.VISUALCI_OUT ?? 'visualci-out';
-const NOW = Date.parse(process.env.VISUALCI_NOW ?? '2030-01-15T16:00:00Z');
+// The sample data fills every hour of its last day, so the browser's clock is
+// set near the end of that day (the server's starts after it: see the workflow).
+const BROWSER_NOW = Date.parse(process.env.VISUALCI_BROWSER_NOW ?? '2030-01-15T23:50:00Z');
 
 const widths = { desktop: 1440, phone: 390 };
 const modes = ['light', 'dark'] as const;
@@ -47,11 +49,29 @@ async function settle(page: Page) {
 async function shoot(page: Page, name: string, width: number, mode: string) {
   const file = path.join(OUT, name, `${width}-${mode}.png`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  // The app scrolls inside its own container, so a full-page screenshot stops at
+  // the viewport. Grow the viewport by what that container hides, then shoot.
+  const viewport = page.viewportSize()!;
+  const hidden = await page.evaluate(() => {
+    let most = 0;
+    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+      const { overflowY } = getComputedStyle(el);
+      if (overflowY === 'auto' || overflowY === 'scroll') {
+        most = Math.max(most, el.scrollHeight - el.clientHeight);
+      }
+    }
+    return most;
+  });
+  if (hidden > 0) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height + hidden });
+    await settle(page);
+  }
   await page.screenshot({ path: file, fullPage: true, animations: 'disabled', caret: 'hide' });
+  await page.setViewportSize(viewport);
 }
 
 async function prepare(page: Page, mode: string, locale: string) {
-  await page.clock.setSystemTime(NOW + 10 * 60 * 1000);
+  await page.clock.setSystemTime(BROWSER_NOW);
   await page.addInitScript(
     ({ mode, locale }) => {
       localStorage.setItem('umami.theme', JSON.stringify(mode));

@@ -15,6 +15,7 @@ permissions:
 env:
   DATABASE_URL: postgresql://umami:umami@localhost:5432/umami
   APP_SECRET: visualci-screenshots-secret
+  TZ: UTC
   SKIP_BUILD_GEO: 1
   DISABLE_TELEMETRY: 1
   DISABLE_UPDATES: 1
@@ -52,9 +53,9 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Start Umami
         run: |
-          # The server's clock starts an hour after the sample data ends, so the
-          # live "Online" count (visitors in the last 5 minutes) is always 0.
-          VISUALCI_NOW=2030-01-15T17:00:00Z NODE_OPTIONS="--import $PWD/visualci/clock.mjs" \
+          # The server's clock starts after the sample data's last day ends, so
+          # the live "Online" count (visitors in the last 5 minutes) is always 0.
+          VISUALCI_NOW=2030-01-16T01:00:00Z NODE_OPTIONS="--import $PWD/visualci/clock.mjs" \
             pnpm start > server.log 2>&1 &
           npx --yes wait-on -t 120000 http://localhost:3000/api/heartbeat
       - name: Take the screenshots
